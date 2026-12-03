@@ -45,6 +45,7 @@ const ENTITY_TYPES = [
   { type: 'heal', name: 'Heal spot', icon: '✚' },
 ];
 const DIR_NAMES = ['down', 'left', 'right', 'up'];
+const BUILD = 5; // keep in step with js/world/testmap.js
 const DB_NAME = 'pocket-pals-editor', DB_STORE = 'kv', DB_KEY = 'project';
 
 // ── State ──
@@ -1036,10 +1037,11 @@ addEventListener('keydown', (ev) => {
 });
 addEventListener('keyup', (ev) => { if (ev.key === ' ') { spaceDown = false; vp.style.cursor = ui.tool === 'hand' ? 'grab' : 'crosshair'; } });
 
-function status(t) { $('#status').textContent = t; }
+function status(t) { $('#status').textContent = t; $('#coords').dataset.build = BUILD; }
 
 // ── Boot ──
 (async () => {
+  document.title += ` (build ${BUILD})`; $('.brand').textContent += ` · build ${BUILD}`;
   renderLogicPalette(); setTool('brush'); setLayer('ground');
   $$('#entityTypes [data-et]')[0].classList.add('on');
   const saved = await dbGet().catch(() => null);

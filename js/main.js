@@ -7,6 +7,7 @@ import { input, bindTouchControls } from './input.js';
 import { createMonster, startBattle, healMonster, stats, nameOf, expForLevel, MOVES, CREATURES, TYPES } from './battle/engine.js';
 import { ENCOUNTERS, STARTERS } from './data/creatures.js';
 import { MAP, TEST_MODE } from './world/map.js';
+import { TEST_INFO, BUILD } from './world/testmap.js';
 import { creatureSprite, PLAYER_LOOKS, trainerSheet, TRAINER_FRAME } from './sprites.js';
 
 // Playtesting an editor map uses its own save slot, so your real save is untouched.
@@ -407,3 +408,16 @@ $('#hud .menu-btn').addEventListener('click', () => openMenu());
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch-ui');
 titleScreen();
 game.debug = { wildEncounter: () => wildEncounter(ow.player.x, ow.player.y), heal: () => game.state.party.forEach(healMonster) };
+
+// ── Playtest banner: shows what the game got from the map editor ──
+if (TEST_MODE) {
+  const i = TEST_INFO, b = document.createElement('div');
+  b.style.cssText = 'position:fixed;left:8px;top:8px;z-index:50;max-width:min(420px,70vw);padding:6px 10px;border-radius:8px;font:600 12px/1.35 system-ui,sans-serif;color:#fff;background:#2b2350e6;pointer-events:auto';
+  b.innerHTML = !i.found
+    ? `⚠ Playtest (build ${BUILD}): no editor map found in this browser. Press ▶ Playtest in the editor, and refresh both tabs if you just updated.`
+    : `▶ Playtest (build ${BUILD}): <b>${esc(i.name || '')}</b> · ${i.painted} painted tile(s) from ${i.sheets} sheet(s)`
+      + (i.missingSheets.length ? `<br>⚠ Missing sheet images: ${esc(i.missingSheets.join(', '))}` : '')
+      + (i.found && !i.painted ? '<br>No art painted on Ground/Detail/Overhead (Logic only).' : '');
+  b.title = 'Tap to hide'; b.onclick = () => b.remove();
+  document.body.appendChild(b);
+}

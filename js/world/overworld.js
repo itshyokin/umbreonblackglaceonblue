@@ -46,7 +46,7 @@ export class Overworld {
   // Painted tile art from the map editor (playtest only for now). A painted cell
   // replaces the procedural ground, trees, grass blades and flowers on that tile;
   // collision still comes from the tile code.
-  hasArt(x, y) { const a = this.map.art; if (!a) return false; const i = y * this.W + x; return !!(a.layers.ground[i] || a.layers.detail[i]); }
+  hasArt(x, y) { const a = this.map.art; if (!a) return false; const i = y * this.W + x; return !!(a.layers.ground[i] || a.layers.detail[i] || a.layers.overhead[i]); }
   drawArt(c, x, y) {
     const a = this.map.art, i = y * this.W + x;
     for (const l of ['ground', 'detail', 'overhead']) {

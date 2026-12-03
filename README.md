@@ -23,6 +23,26 @@ Any static file server works, e.g. `python3 -m http.server` in this folder, then
 | `js/world/overworld.js` | The 3D overworld renderer |
 | `js/sprites.js` | Procedural placeholder pixel art for creatures and trainers |
 | `js/main.js` | Title screen, dialogs, menus, save/load, game flow |
+| `editor/` | The map / character editor |
+
+## Map editor
+Open **`editor/`** (on the live site: `/umbreonblackglaceonblue/editor/`, locally: http://localhost:8000/editor/).
+On first launch it loads the game's current map so you have something to start from.
+
+- **Sheets** (right panel): add any tileset or sprite sheet PNG, set its tile size, and optionally pick a background colour to make transparent. Drag in the palette to grab one tile or a block of tiles.
+- **Layers:** Ground, Detail and Overhead are for art. **Logic** is what the game reads today: grass, path, tall grass, water, trees, walls. You can *tag* sheet tiles (e.g. tag a water tile as `~`) so painting with them sets Logic automatically.
+- **Tools:** Brush (B), Rect (R), Fill (F), Erase (E), Eyedropper (I), Things (V), Pan (H or hold Space). Keys 1–4 switch layers, Ctrl+Z / Ctrl+Y undo and redo, Ctrl+scroll zooms.
+- **Things:** NPCs, trainers (with party and sight range), signs, buildings (door + special IDs `center` / `home` / `lab`), player start, heal spot.
+- **Characters:** looks for NPCs and trainers, with live 4-direction previews, plus an optional reference frame from any sheet for your artist.
+- **▶ Playtest** opens the game with your map (`?testmap`), using a separate save slot so your real save isn't touched.
+- **Export map.js** downloads a drop-in replacement for `js/world/map.js`. Commit that file to make the map the real one.
+- Projects autosave in your browser. **Save… / Open…** move them between devices as `.pals.json` files.
+
+The game's 3D renderer doesn't draw the painted tile art yet; that's saved in the project file for when it does.
+
+**Placeholder art:** sheets you load stay in your browser and in your project file; nothing is uploaded.
+Since this repo is public, keep ripped placeholder sheets and project files that embed them out of it.
+`.gitignore` already skips `*.pals.json` and a `placeholder-art/` folder.
 
 ## Swapping in your own creature art
 In `js/data/creatures.js`, replace a creature's `sprite: { shape: ... }` with

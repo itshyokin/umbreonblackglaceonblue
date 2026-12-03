@@ -6,10 +6,11 @@ import { BattleUI } from './battle/ui.js';
 import { input, bindTouchControls } from './input.js';
 import { createMonster, startBattle, healMonster, stats, nameOf, expForLevel, MOVES, CREATURES, TYPES } from './battle/engine.js';
 import { ENCOUNTERS, STARTERS } from './data/creatures.js';
-import { MAP } from './world/map.js';
+import { MAP, TEST_MODE } from './world/map.js';
 import { creatureSprite, PLAYER_LOOKS, trainerSheet, TRAINER_FRAME } from './sprites.js';
 
-const SAVE_KEY = 'pocket-pals-save-v1';
+// Playtesting an editor map uses its own save slot, so your real save is untouched.
+const SAVE_KEY = TEST_MODE ? 'pocket-pals-save-testmap' : 'pocket-pals-save-v1';
 const $ = (s) => document.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -103,7 +104,7 @@ function titleScreen() {
   el.querySelectorAll('canvas[data-sp]').forEach((cv) => drawSpriteInto(cv, cv.dataset.sp));
   el.onclick = async (e) => {
     const act = e.target.closest('button')?.dataset.act;
-    if (act === 'continue') { game.state = saved; el.hidden = true; enterWorld(); }
+    if (act === 'continue') { game.state = saved; if (TEST_MODE) game.state.pos = { ...MAP.start }; el.hidden = true; enterWorld(); }
     if (act === 'new') {
       if (saved) {
         const ok = await confirmBox('Start over? Your current save will be replaced.');

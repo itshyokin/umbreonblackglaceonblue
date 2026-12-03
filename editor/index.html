@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket Pals Map Editor</title>
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header class="bar">
+  <strong class="brand">Pocket Pals · Map Editor</strong>
+  <div class="group">
+    <button data-act="new-project" title="Start an empty project">New</button>
+    <button data-act="open" title="Open a project file">Open…</button>
+    <button data-act="save" title="Download the project as a file">Save…</button>
+    <button data-act="import-game" title="Add the game's current map (js/world/map.js) as a new map">Import game map</button>
+  </div>
+  <div class="group">
+    <label class="inline">Map <select id="mapSelect"></select></label>
+    <button data-act="add-map" title="New map">＋</button>
+    <button data-act="dup-map" title="Duplicate this map">⧉</button>
+    <button data-act="del-map" title="Delete this map">🗑</button>
+  </div>
+  <div class="group">
+    <button data-act="undo" title="Undo (Ctrl+Z)">↶</button>
+    <button data-act="redo" title="Redo (Ctrl+Y)">↷</button>
+    <button data-act="zoom-out" title="Zoom out (-)">−</button>
+    <span id="zoomLabel">2×</span>
+    <button data-act="zoom-in" title="Zoom in (+)">＋</button>
+    <label class="inline"><input type="checkbox" id="gridToggle" checked> Grid</label>
+  </div>
+  <div class="group right">
+    <button data-act="export" title="Download a map.js to replace js/world/map.js">Export map.js</button>
+    <button data-act="playtest" class="primary" title="Open this map in the game">▶ Playtest</button>
+  </div>
+</header>
+
+<aside class="left">
+  <section>
+    <h3>Tools</h3>
+    <div class="tools" id="tools">
+      <button data-tool="brush" title="Brush (B)">✎<span>Brush</span></button>
+      <button data-tool="rect" title="Rectangle (R)">▭<span>Rect</span></button>
+      <button data-tool="fill" title="Fill (F)">◉<span>Fill</span></button>
+      <button data-tool="erase" title="Eraser (E)">⌫<span>Erase</span></button>
+      <button data-tool="pick" title="Eyedropper (I)">⦿<span>Pick</span></button>
+      <button data-tool="entity" title="Place / select things (V)">☺<span>Things</span></button>
+      <button data-tool="hand" title="Pan (H, or hold Space)">✋<span>Pan</span></button>
+    </div>
+  </section>
+  <section>
+    <h3>Layers</h3>
+    <div id="layers"></div>
+    <label class="inline small"><input type="checkbox" id="autoLogic" checked> Tagged tiles also set Logic</label>
+  </section>
+  <section id="logicPanel">
+    <h3>Logic tiles</h3>
+    <p class="hint">This layer is what the game reads today: collision, tall grass, water…</p>
+    <div id="logicPalette" class="logic-palette"></div>
+  </section>
+  <section id="entityPanel">
+    <h3>Place</h3>
+    <div id="entityTypes" class="entity-types"></div>
+    <p class="hint">Click an empty tile to place. Click a thing to select it, drag to move, Delete to remove.</p>
+  </section>
+</aside>
+
+<main id="viewport">
+  <div id="spacer"></div>
+  <canvas id="mapCanvas"></canvas>
+</main>
+
+<aside class="right">
+  <nav class="tabs" id="tabs">
+    <button data-tab="sheets" class="on">Sheets</button>
+    <button data-tab="chars">Characters</button>
+    <button data-tab="props">Properties</button>
+  </nav>
+  <section class="tab" data-tab="sheets">
+    <div class="row">
+      <select id="sheetSelect"></select>
+      <label class="button">Add sheet…<input type="file" id="sheetFile" accept="image/*" multiple hidden></label>
+    </div>
+    <div id="sheetSettings"></div>
+    <div class="row small">
+      <span>Palette zoom</span>
+      <button data-pz="1">1×</button><button data-pz="2">2×</button><button data-pz="3">3×</button>
+    </div>
+    <div class="palette-wrap" id="paletteWrap"><canvas id="paletteCanvas"></canvas></div>
+    <p class="hint" id="paletteHint">Drag to pick one tile or a block of tiles to stamp.</p>
+  </section>
+  <section class="tab" data-tab="chars" hidden>
+    <div class="row">
+      <select id="charSelect"></select>
+      <button data-act="add-char">＋ New</button>
+      <button data-act="del-char">🗑</button>
+    </div>
+    <div id="charForm"></div>
+  </section>
+  <section class="tab" data-tab="props" hidden>
+    <div id="propsForm"></div>
+  </section>
+</aside>
+
+<footer class="status"><span id="status">Ready</span><span id="coords"></span></footer>
+
+<input type="file" id="openFile" accept=".json,application/json" hidden>
+<script type="module" src="editor.js"></script>
+</body>
+</html>

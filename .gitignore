@@ -1,0 +1,3 @@
+# Editor projects can embed placeholder sheets; keep them out of the public repo.
+*.pals.json
+placeholder-art/

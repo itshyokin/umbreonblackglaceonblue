@@ -2,9 +2,17 @@
 // Map data. One character per tile:
 //   T tree   . grass   , path   g tall grass (wild encounters)
 //   ~ water  f flowers  s sign
+//   # invisible wall (solid, drawn as grass)
 // Buildings, NPCs and trainers are listed separately below.
+//
+// Made in the map editor (editor/index.html)? Its "Export map.js" button
+// writes a whole replacement for this file. Its "Playtest" button opens the
+// game with ?testmap, which loads the editor's map instead of this one.
 // ─────────────────────────────────────────────────────────────
-export const MAP = {
+export const TEST_MODE = new URLSearchParams(location.search).has('testmap');
+const TEST_MAP = TEST_MODE ? (() => { try { return JSON.parse(localStorage.getItem('pocket-pals-testmap')); } catch { return null; } })() : null;
+
+export const MAP = TEST_MAP || {
   name: 'Willowby Town & Route 1',
   encounterTable: 'route1',
   encounterRate: 0.12,
@@ -57,4 +65,4 @@ export const MAP = {
   healSpot: { x: 20, y: 15, dir: 'down' },
 };
 
-export const BLOCKED = new Set(['T', '~', 's']);
+export const BLOCKED = new Set(['T', '~', 's', '#']);

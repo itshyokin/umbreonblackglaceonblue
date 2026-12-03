@@ -90,9 +90,9 @@ async function dbGet() {
   const d = await db();
   return new Promise((res) => { const q = d.transaction(DB_STORE).objectStore(DB_STORE).get(DB_KEY); q.onsuccess = () => res(q.result); q.onerror = () => res(null); });
 }
-async function dbPut(v) {
+async function dbPut(v, key = DB_KEY) {
   const d = await db();
-  return new Promise((res) => { const tx = d.transaction(DB_STORE, 'readwrite'); tx.objectStore(DB_STORE).put(v, DB_KEY); tx.oncomplete = res; tx.onerror = res; });
+  return new Promise((res) => { const tx = d.transaction(DB_STORE, 'readwrite'); tx.objectStore(DB_STORE).put(v, key); tx.oncomplete = res; tx.onerror = res; });
 }
 let saveTimer = 0;
 function dirty() {
@@ -808,7 +808,7 @@ function validate(m) {
   if (!m.encounterTable || !ENCOUNTERS[m.encounterTable]) out.push('Pick a wild encounter table.');
   return out;
 }
-function toGameMap(m) {
+function toGameMap(m, withArt = false) {
   const logic = [...m.logic], signs = {}, buildings = [], npcs = [], trainers = [];
   const look = (id) => ({ ...(charById(id)?.look || PLAYER_LOOKS[0]) });
   const lines = (t) => String(t || '').split('\n').map((s) => s.trim()).filter(Boolean);
@@ -822,7 +822,10 @@ function toGameMap(m) {
   const start = st ? { x: st.x, y: st.y, dir: st.dir } : { x: Math.floor(m.w / 2), y: Math.floor(m.h / 2), dir: 'down' };
   const tiles = [];
   for (let y = 0; y < m.h; y++) tiles.push(logic.slice(y * m.w, (y + 1) * m.w).join(''));
-  return { name: m.name, encounterTable: m.encounterTable, encounterRate: m.encounterRate, tiles, buildings, signs, npcs, trainers, start, healSpot: hl ? { x: hl.x, y: hl.y, dir: hl.dir } : { ...start } };
+  const out = { name: m.name, encounterTable: m.encounterTable, encounterRate: m.encounterRate, tiles, buildings, signs, npcs, trainers, start, healSpot: hl ? { x: hl.x, y: hl.y, dir: hl.dir } : { ...start } };
+  // Playtests carry the painted art; the game loads the sheet images from this browser.
+  if (withArt && ART_LAYERS.some((l) => m.layers[l.id].some(Boolean))) out.art = { layers: { ground: [...m.layers.ground], detail: [...m.layers.detail], overhead: [...m.layers.overhead] } };
+  return out;
 }
 function mapJs(gm) {
   const J = (v) => JSON.stringify(v);
@@ -840,8 +843,8 @@ function mapJs(gm) {
 //
 // Exported from the map editor: "${gm.name.replace(/[\r\n]/g, ' ')}"
 // ─────────────────────────────────────────────────────────────
-export const TEST_MODE = new URLSearchParams(location.search).has('testmap');
-const TEST_MAP = TEST_MODE ? (() => { try { return JSON.parse(localStorage.getItem('pocket-pals-testmap')); } catch { return null; } })() : null;
+import { TEST_MODE, TEST_MAP } from './testmap.js';
+export { TEST_MODE };
 
 export const MAP = TEST_MAP || {
   name: ${J(gm.name)},
@@ -948,7 +951,7 @@ document.addEventListener('click', async (ev) => {
     case 'export': if (await checkBeforeExport(m)) { download('map.js', mapJs(toGameMap(m)), 'text/javascript'); status('Downloaded map.js. Replace js/world/map.js with it, then commit.'); } break;
     case 'playtest':
       if (!(await checkBeforeExport(m))) break;
-      localStorage.setItem('pocket-pals-testmap', JSON.stringify(toGameMap(m)));
+      clearTimeout(saveTimer); await dbPut(project); await dbPut(toGameMap(m, true), 'testmap');
       window.open('../index.html?testmap', 'pocket-pals-playtest');
       status('Opened the playtest tab. Press Playtest again after changes to reload it.');
       break;

@@ -9,8 +9,8 @@
 // writes a whole replacement for this file. Its "Playtest" button opens the
 // game with ?testmap, which loads the editor's map instead of this one.
 // ─────────────────────────────────────────────────────────────
-export const TEST_MODE = new URLSearchParams(location.search).has('testmap');
-const TEST_MAP = TEST_MODE ? (() => { try { return JSON.parse(localStorage.getItem('pocket-pals-testmap')); } catch { return null; } })() : null;
+import { TEST_MODE, TEST_MAP } from './testmap.js';
+export { TEST_MODE };
 
 export const MAP = TEST_MAP || {
   name: 'Willowby Town & Route 1',

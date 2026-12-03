@@ -43,6 +43,20 @@ export class Overworld {
   }
 
   tile(x, y) { return this.map.tiles[y]?.[x] ?? 'T'; }
+  // Painted tile art from the map editor (playtest only for now). A painted cell
+  // replaces the procedural ground, trees, grass blades and flowers on that tile;
+  // collision still comes from the tile code.
+  hasArt(x, y) { const a = this.map.art; if (!a) return false; const i = y * this.W + x; return !!(a.layers.ground[i] || a.layers.detail[i]); }
+  drawArt(c, x, y) {
+    const a = this.map.art, i = y * this.W + x;
+    for (const l of ['ground', 'detail', 'overhead']) {
+      const v = a.layers[l][i]; if (!v) continue;
+      const [sid, col, row] = v.split(':'), s = a.sheets[sid];
+      if (!s) continue;
+      const step = s.tile + s.gap;
+      c.drawImage(s.canvas, s.ox + col * step, s.oy + row * step, s.tile, s.tile, x * TILE_PX, y * TILE_PX, TILE_PX, TILE_PX);
+    }
+  }
   key(x, y) { return x + ',' + y; }
 
   resize(el) {
@@ -61,6 +75,7 @@ export class Overworld {
     const cv = document.createElement('canvas');
     cv.width = this.W * TILE_PX; cv.height = this.H * TILE_PX;
     const c = cv.getContext('2d');
+    c.imageSmoothingEnabled = false;
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
       const t = this.tile(x, y), px = x * TILE_PX, py = y * TILE_PX;
@@ -69,13 +84,14 @@ export class Overworld {
       if (t === ',') { c.fillStyle = '#d4ba7e'; for (let i = 0; i < 4; i++) c.fillRect(px + rnd() * 14, py + rnd() * 14, 2, 1); }
       else if (t === '~') { c.fillStyle = '#7fbdf0'; c.fillRect(px + 2 + rnd() * 6, py + 4 + rnd() * 8, 5, 1); }
       else { c.fillStyle = '#6fb85a'; for (let i = 0; i < 3; i++) c.fillRect(px + rnd() * 14, py + rnd() * 13, 1, 2); }
+      if (this.hasArt(x, y)) { this.drawArt(c, x, y); if (BLOCKED.has(t)) this.solid.add(this.key(x, y)); continue; }
       if (t === 'f') { for (const [fx, fy, col] of [[4, 4, '#ff7aa8'], [11, 6, '#fff3a0'], [6, 11, '#ffffff'], [12, 12, '#ff7aa8']]) { c.fillStyle = col; c.fillRect(px + fx, py + fy, 2, 2); c.fillStyle = '#f5c542'; c.fillRect(px + fx, py + fy, 1, 1); } }
       if (BLOCKED.has(t)) this.solid.add(this.key(x, y));
     }
     // Soft shoreline edges
     c.fillStyle = '#d9e8b0';
     for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
-      if (this.tile(x, y) !== '~') continue;
+      if (this.tile(x, y) !== '~' || this.hasArt(x, y)) continue;
       const px = x * TILE_PX, py = y * TILE_PX;
       if (this.tile(x, y - 1) !== '~') c.fillRect(px, py, TILE_PX, 2);
       if (this.tile(x, y + 1) !== '~') c.fillRect(px, py + TILE_PX - 2, TILE_PX, 2);
@@ -93,7 +109,7 @@ export class Overworld {
 
   buildTrees() {
     const spots = [];
-    for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.tile(x, y) === 'T') spots.push([x, y]);
+    for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.tile(x, y) === 'T' && !this.hasArt(x, y)) spots.push([x, y]);
     // A ring of trees outside the map too.
     for (let x = -3; x < this.W + 3; x++) for (const y of [-1, -2, this.H, this.H + 1]) spots.push([x, y]);
     for (let y = 0; y < this.H; y++) for (const x of [-1, -2, -3, this.W, this.W + 1, this.W + 2]) spots.push([x, y]);
@@ -122,7 +138,7 @@ export class Overworld {
     const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide });
     const a = new THREE.PlaneGeometry(1, 0.55); a.translate(0, 0.27, 0);
     const spots = [];
-    for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.tile(x, y) === 'g') spots.push([x, y]);
+    for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.tile(x, y) === 'g' && !this.hasArt(x, y)) spots.push([x, y]);
     const mesh = new THREE.InstancedMesh(a, mat, spots.length * 2);
     const m = new THREE.Matrix4();
     spots.forEach(([x, y], i) => {

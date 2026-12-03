@@ -38,7 +38,7 @@ On first launch it loads the game's current map so you have something to start f
 - **Export map.js** downloads a drop-in replacement for `js/world/map.js`. Commit that file to make the map the real one.
 - Projects autosave in your browser. **Save… / Open…** move them between devices as `.pals.json` files.
 
-The game's 3D renderer doesn't draw the painted tile art yet; that's saved in the project file for when it does.
+In a playtest, painted art replaces the built-in ground, trees, grass blades and flowers on the tiles you painted (collision still comes from Logic; buildings and characters stay 3D). The game reads the sheet images from your browser, so this works on any device where you've added the sheets. **Export map.js** doesn't include art yet: once your artist's tiles are in the repo, the real game can load them the same way.
 
 **Placeholder art:** sheets you load stay in your browser and in your project file; nothing is uploaded.
 Since this repo is public, keep ripped placeholder sheets and project files that embed them out of it.

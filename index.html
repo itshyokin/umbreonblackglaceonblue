@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2b2350">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Pocket Pals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="world"></div>
+
+  <div id="hud" hidden><button class="menu-btn" aria-label="Open menu">Menu</button></div>
+
+  <div id="touch" class="touch">
+    <div class="dpad" aria-label="Direction pad"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i></div>
+    <div class="ab"><button data-btn="b" aria-label="B">B</button><button data-btn="a" aria-label="A">A</button></div>
+  </div>
+
+  <div id="dialog" hidden><p></p><div class="choices"></div></div>
+  <div id="battle" hidden></div>
+  <div id="menu" hidden></div>
+  <div id="title"><div class="title-card"><div class="logo"><span>Pocket</span><span>Pals</span></div><p class="sub">Loading…</p></div></div>
+  <div id="fade"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

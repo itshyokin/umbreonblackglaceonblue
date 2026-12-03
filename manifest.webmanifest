@@ -1,0 +1,9 @@
+{
+  "name": "Pocket Pals",
+  "short_name": "Pocket Pals",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#2b2350",
+  "theme_color": "#2b2350"
+}

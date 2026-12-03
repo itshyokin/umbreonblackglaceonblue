@@ -5,7 +5,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
-  display: grid; grid-template-columns: 210px 1fr 320px; grid-template-rows: auto 1fr auto;
+  display: grid; grid-template-columns: 210px 1fr clamp(320px, 30vw, 520px); grid-template-rows: auto 1fr auto;
   grid-template-areas: "bar bar bar" "left main right" "status status status";
   background: var(--bg); color: var(--ink); font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; overflow: hidden;
 }
@@ -60,6 +60,8 @@ main { grid-area: main; position: relative; overflow: auto; background: #120f1f;
 .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
 .row select { flex: 1; }
 .palette-wrap { overflow: auto; max-height: 52vh; background: repeating-conic-gradient(#3a3458 0 25%, #2c2746 0 50%) 0 0 / 16px 16px; border: 1px solid var(--line); border-radius: 6px; touch-action: none; }
+.palette-wrap.tall { max-height: 80vh; }
+.palette-wrap.panning #paletteCanvas { cursor: grab; }
 #paletteCanvas { display: block; image-rendering: pixelated; cursor: crosshair; }
 
 .form { display: grid; grid-template-columns: 88px 1fr; gap: 6px 8px; align-items: center; }

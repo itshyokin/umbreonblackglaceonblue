@@ -83,11 +83,15 @@
     </div>
     <div id="sheetSettings"></div>
     <div class="row small">
-      <span>Palette zoom</span>
-      <button data-pz="1">1×</button><button data-pz="2">2×</button><button data-pz="3">3×</button>
+      <span>Zoom</span>
+      <button data-pz="fit" title="Fit the whole width">Fit</button><button data-pz="0.5">½×</button><button data-pz="1">1×</button><button data-pz="2">2×</button><button data-pz="3">3×</button>
+    </div>
+    <div class="row small">
+      <button data-act="pal-mode" id="palModeBtn" title="Switch between picking tiles and moving around the sheet">✋ Move sheet</button>
+      <button data-act="pal-tall" id="palTallBtn" title="Make the palette taller">⤢ Taller</button>
     </div>
     <div class="palette-wrap" id="paletteWrap"><canvas id="paletteCanvas"></canvas></div>
-    <p class="hint" id="paletteHint">Drag to pick one tile or a block of tiles to stamp.</p>
+    <p class="hint" id="paletteHint">Drag to pick one tile or a block of tiles. To move around the sheet: scroll, drag with two fingers (pinch to zoom), or turn on ✋ Move sheet.</p>
   </section>
   <section class="tab" data-tab="chars" hidden>
     <div class="row">

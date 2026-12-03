@@ -51,7 +51,7 @@ const DB_NAME = 'pocket-pals-editor', DB_STORE = 'kv', DB_KEY = 'project';
 let project = null;
 const ui = {
   tool: 'brush', layer: 'ground', visible: { ground: true, detail: true, overhead: true, logic: true, entities: true },
-  zoom: 2, grid: true, entityType: 'npc', logicCode: '.', sheetId: null, paletteZoom: 2,
+  zoom: 2, grid: true, entityType: 'npc', logicCode: '.', sheetId: null, paletteZoom: 1, palettePan: false,
   stamp: null,            // { kind:'art', w, h, cells:[...] } | { kind:'logic', code }
   paletteSel: null,       // { c0, r0, c1, r1 } on the current sheet
   selected: null,         // entity uid
@@ -128,6 +128,7 @@ async function addSheetFiles(files) {
     await prepareSheet(s);
     ui.sheetId = s.id;
   }
+  ui.paletteSel = null; renderSheetsTab(); autoPaletteZoom();
   dirty(); renderSheetsTab(); status(`Added ${files.length} sheet(s). Set the tile size if it isn't 16px.`);
 }
 
@@ -380,9 +381,18 @@ function cellFromEvent(ev) {
   const r = vp.getBoundingClientRect(), s = T * ui.zoom;
   return { x: Math.floor((ev.clientX - r.left + vp.scrollLeft) / s), y: Math.floor((ev.clientY - r.top + vp.scrollTop) / s) };
 }
+const mapPointers = new Map();
 vp.addEventListener('pointerdown', (ev) => {
   if (ev.target !== cv) return;
   vp.setPointerCapture(ev.pointerId);
+  mapPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (mapPointers.size >= 2) {
+    // A second finger: undo whatever the first finger just started, then pan/pinch.
+    if (ui.drag && ['paint', 'rect', 'move'].includes(ui.drag.kind)) { const snap = undoStack.pop(); if (snap) restore(snap); }
+    const g = gestureOf(mapPointers);
+    ui.drag = { kind: 'gesture', last: g, startDist: g.dist, startZoom: ui.zoom };
+    draw(); return;
+  }
   const { x, y } = cellFromEvent(ev), m = map();
   if (ui.tool === 'hand' || spaceDown || ev.button === 1) { ui.drag = { kind: 'pan', sx: ev.clientX, sy: ev.clientY, l: vp.scrollLeft, t: vp.scrollTop }; return; }
   if (!inBounds(m, x, y)) return;
@@ -401,6 +411,13 @@ vp.addEventListener('pointerdown', (ev) => {
   ui.drag = { kind: 'paint', last: `${x},${y}` }; paintBrush(x, y); draw();
 });
 vp.addEventListener('pointermove', (ev) => {
+  if (mapPointers.has(ev.pointerId)) mapPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (ui.drag?.kind === 'gesture') {
+    const d = ui.drag, g = gestureOf(mapPointers);
+    vp.scrollLeft -= g.cx - d.last.cx; vp.scrollTop -= g.cy - d.last.cy;
+    if (g.dist && d.startDist) setZoom(Math.round(d.startZoom * g.dist / d.startDist), { clientX: g.cx, clientY: g.cy });
+    d.last = g; return;
+  }
   const c = cellFromEvent(ev), m = map();
   ui.hover = c;
   $('#coords').textContent = inBounds(m, c.x, c.y) ? `x ${c.x}, y ${c.y} · ${m.logic[c.y * m.w + c.x]}` : '';
@@ -413,7 +430,13 @@ vp.addEventListener('pointermove', (ev) => {
   }
   draw();
 });
-const endDrag = () => {
+const endDrag = (ev) => {
+  mapPointers.delete(ev.pointerId);
+  if (ui.drag?.kind === 'gesture') {
+    if (mapPointers.size) { const g = gestureOf(mapPointers); Object.assign(ui.drag, { last: g, startDist: g.dist, startZoom: ui.zoom }); }
+    else ui.drag = null;
+    return;
+  }
   const d = ui.drag; ui.drag = null;
   if (!d) return;
   if (d.kind === 'rect' && ui.hover) paintRect(d.x0, d.y0, ui.hover.x, ui.hover.y);
@@ -507,7 +530,7 @@ function renderSheetsTab() {
         <button data-act="tag" title="Tag the selected palette tiles">Tag</button><button data-act="untag" title="Remove tags from selected tiles">Untag</button></div>
       <div class="full row" style="margin:0"><button data-act="del-sheet" class="danger">Remove sheet</button></div>
     </div>` : `<p class="hint">Add a tileset or sprite sheet (PNG). Sheets are stored inside your project in this browser, not uploaded anywhere.</p>`;
-  $$('[data-pz]').forEach((b) => b.classList.toggle('on', +b.dataset.pz === ui.paletteZoom));
+  $$('[data-pz]').forEach((b) => b.classList.toggle('on', b.dataset.pz !== 'fit' && +b.dataset.pz === ui.paletteZoom));
   drawPalette();
 }
 function drawPalette() {
@@ -542,9 +565,36 @@ function paletteCell(ev) {
   const px = (ev.clientX - r.left) / z, py = (ev.clientY - r.top) / z;
   return { c: clamp(Math.floor((px - s.ox) / step(s)), 0, sheetCols(s) - 1), r: clamp(Math.floor((py - s.oy) / step(s)), 0, sheetRows(s) - 1), px, py };
 }
-let palDrag = false;
+// Touch-friendly gestures: two fingers pan (and pinch to zoom); "Move sheet" mode,
+// the middle mouse button or holding Space pans with one pointer too.
+function gestureOf(pointers) {
+  const pts = [...pointers.values()], n = pts.length;
+  const cx = pts.reduce((a, p) => a + p.x, 0) / n, cy = pts.reduce((a, p) => a + p.y, 0) / n;
+  return { cx, cy, dist: n > 1 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0 };
+}
+const palWrap = $('#paletteWrap'), palPointers = new Map();
+let palDrag = false, palPan = null;
+function setPaletteZoom(z, cx, cy, exact = false) {
+  const img = sheetImg.get(ui.sheetId); if (!img) return;
+  z = clamp(exact ? z : Math.round(z * 8) / 8, 0.05, 4);
+  if (z === ui.paletteZoom) return;
+  const r = palWrap.getBoundingClientRect();
+  const fx = (cx ?? r.left + r.width / 2) - r.left, fy = (cy ?? r.top + r.height / 2) - r.top;
+  const ix = (palWrap.scrollLeft + fx) / ui.paletteZoom, iy = (palWrap.scrollTop + fy) / ui.paletteZoom;
+  ui.paletteZoom = z; drawPalette();
+  palWrap.scrollLeft = ix * z - fx; palWrap.scrollTop = iy * z - fy;
+  $$('[data-pz]').forEach((b) => b.classList.toggle('on', b.dataset.pz !== 'fit' && +b.dataset.pz === z));
+}
 pcv.addEventListener('pointerdown', (ev) => {
   const s = sheetById(ui.sheetId); if (!s) return;
+  pcv.setPointerCapture(ev.pointerId);
+  palPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (palPointers.size >= 2 || ui.palettePan || spaceDown || ev.button === 1) {
+    if (palDrag && palPointers.size >= 2) { palDrag = false; ui.paletteSel = palPan?.prevSel ?? ui.paletteSel; }
+    const g = gestureOf(palPointers);
+    palPan = { last: g, startDist: g.dist, startZoom: ui.paletteZoom, prevSel: palPan?.prevSel };
+    drawPalette(); return;
+  }
   const p = paletteCell(ev);
   if (pickingKey) {
     const t = document.createElement('canvas'); t.width = 1; t.height = 1;
@@ -556,15 +606,31 @@ pcv.addEventListener('pointerdown', (ev) => {
     });
     return;
   }
-  pcv.setPointerCapture(ev.pointerId); palDrag = true;
+  palPan = { prevSel: ui.paletteSel }; palPan.last = null;
+  palDrag = true;
   ui.paletteSel = { c0: p.c, r0: p.r, c1: p.c, r1: p.r }; drawPalette();
 });
 pcv.addEventListener('pointermove', (ev) => {
+  if (!palPointers.has(ev.pointerId)) return;
+  palPointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (palPan?.last) {
+    const g = gestureOf(palPointers);
+    palWrap.scrollLeft -= g.cx - palPan.last.cx; palWrap.scrollTop -= g.cy - palPan.last.cy;
+    if (g.dist && palPan.startDist) setPaletteZoom(palPan.startZoom * g.dist / palPan.startDist, g.cx, g.cy);
+    else if (g.dist) { palPan.startDist = g.dist; palPan.startZoom = ui.paletteZoom; }
+    palPan.last = g; return;
+  }
   if (!palDrag) return;
   const p = paletteCell(ev); ui.paletteSel.c1 = p.c; ui.paletteSel.r1 = p.r; drawPalette();
 });
-pcv.addEventListener('pointerup', () => {
-  if (!palDrag) return; palDrag = false;
+const palUp = (ev) => {
+  palPointers.delete(ev.pointerId);
+  if (palPan?.last) {
+    if (palPointers.size) { const g = gestureOf(palPointers); palPan.last = g; palPan.startDist = g.dist; palPan.startZoom = ui.paletteZoom; }
+    else palPan = null;
+    return;
+  }
+  if (!palDrag) return; palDrag = false; palPan = null;
   const p = ui.paletteSel, s = sheetById(ui.sheetId);
   const [c0, c1] = [Math.min(p.c0, p.c1), Math.max(p.c0, p.c1)], [r0, r1] = [Math.min(p.r0, p.r1), Math.max(p.r0, p.r1)];
   const cells = [];
@@ -573,8 +639,16 @@ pcv.addEventListener('pointerup', () => {
   if (ui.layer === 'logic') setLayer('ground');
   if (!['brush', 'rect', 'fill'].includes(ui.tool)) setTool('brush');
   status(`Stamp: ${ui.stamp.w}×${ui.stamp.h} tile(s) on the ${ui.layer} layer`);
-});
-$('#sheetSelect').addEventListener('change', (ev) => { ui.sheetId = ev.target.value; ui.paletteSel = null; renderSheetsTab(); });
+};
+pcv.addEventListener('pointerup', palUp);
+pcv.addEventListener('pointercancel', palUp);
+palWrap.addEventListener('wheel', (ev) => { if (ev.ctrlKey || ev.metaKey) { ev.preventDefault(); setPaletteZoom(ui.paletteZoom * (ev.deltaY < 0 ? 1.25 : 0.8), ev.clientX, ev.clientY); } }, { passive: false });
+function autoPaletteZoom() {
+  const img = sheetImg.get(ui.sheetId); if (!img) return;
+  ui.paletteZoom = img.width * 2 <= palWrap.clientWidth ? 2 : 1;
+  palWrap.scrollLeft = palWrap.scrollTop = 0;
+}
+$('#sheetSelect').addEventListener('change', (ev) => { ui.sheetId = ev.target.value; ui.paletteSel = null; autoPaletteZoom(); renderSheetsTab(); });
 $('#sheetFile').addEventListener('change', (ev) => { if (ev.target.files.length) addSheetFiles([...ev.target.files]); ev.target.value = ''; });
 $('#sheetSettings').addEventListener('change', async (ev) => {
   const s = sheetById(ui.sheetId), k = ev.target.dataset.sk;
@@ -583,7 +657,11 @@ $('#sheetSettings').addEventListener('change', async (ev) => {
   s[k] = k === 'name' ? ev.target.value : Math.max(k === 'tile' ? 4 : 0, +ev.target.value || 0);
   dirty(); if (k === 'name') renderSheetsTab(); else { drawPalette(); draw(); }
 });
-$$('[data-pz]').forEach((b) => b.addEventListener('click', () => { ui.paletteZoom = +b.dataset.pz; renderSheetsTab(); }));
+$$('[data-pz]').forEach((b) => b.addEventListener('click', () => {
+  const img = sheetImg.get(ui.sheetId); if (!img) return;
+  if (b.dataset.pz === 'fit') setPaletteZoom(Math.min(4, (palWrap.clientWidth - 2) / img.width), undefined, undefined, true);
+  else setPaletteZoom(+b.dataset.pz);
+}));
 function selectedPaletteCells() {
   const p = ui.paletteSel; if (!p) return [];
   const out = [];
@@ -875,6 +953,8 @@ document.addEventListener('click', async (ev) => {
       status('Opened the playtest tab. Press Playtest again after changes to reload it.');
       break;
     case 'pick-key': pickingKey = !pickingKey; renderSheetsTab(); break;
+    case 'pal-mode': ui.palettePan = !ui.palettePan; b.classList.toggle('on', ui.palettePan); palWrap.classList.toggle('panning', ui.palettePan); break;
+    case 'pal-tall': b.classList.toggle('on', palWrap.classList.toggle('tall')); break;
     case 'clear-key': { const s = sheetById(ui.sheetId); s.key = null; await prepareSheet(s); dirty(); renderSheetsTab(); draw(); break; }
     case 'tag': case 'untag': {
       const s = sheetById(ui.sheetId), cells = selectedPaletteCells();

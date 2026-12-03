@@ -12,7 +12,9 @@
 //   backPng (optional): sprite shown for YOUR creature in battle.
 // ─────────────────────────────────────────────────────────────
 
-export const CREATURES = {
+import { TEST_DB } from '../world/testmap.js'; // the editor's Database, during playtests only
+
+export const CREATURES = TEST_DB?.creatures || {
   sprigling: {
     name: 'Sprigling', types: ['grass'],
     base: { hp: 45, atk: 49, def: 49, spa: 65, spd: 65, spe: 45 },
@@ -65,7 +67,7 @@ export const CREATURES = {
 };
 
 // Wild encounter tables per area: [creatureId, minLevel, maxLevel, weight]
-export const ENCOUNTERS = {
+export const ENCOUNTERS = TEST_DB?.encounters || {
   route1: [
     ['buzzlet', 2, 4, 35],
     ['hootle', 2, 4, 35],
@@ -74,4 +76,4 @@ export const ENCOUNTERS = {
   ],
 };
 
-export const STARTERS = ['sprigling', 'emberpup', 'puddlefin'];
+export const STARTERS = TEST_DB?.starters || ['sprigling', 'emberpup', 'puddlefin'];

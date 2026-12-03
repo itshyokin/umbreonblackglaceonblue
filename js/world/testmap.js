@@ -1,15 +1,15 @@
 // ─────────────────────────────────────────────────────────────
 // Playtest support for the map editor (editor/index.html).
 //
-// Opening the game with ?testmap loads the map the editor's ▶ Playtest button
-// stored, instead of js/world/map.js. The editor keeps its project (including
-// the tile sheets you added) in this browser's IndexedDB, so the painted art
-// layers can be drawn here without the sheet images ever being in the repo.
+// Opening the game with ?testmap loads what the editor's ▶ Playtest button
+// stored in this browser: the map, and the editor's Database (creatures,
+// moves, types, encounters, starters). The tile and sprite sheets you added
+// in the editor are read from here too, so they never need to be in the repo.
 // ─────────────────────────────────────────────────────────────
 export const TEST_MODE = new URLSearchParams(location.search).has('testmap');
-export const BUILD = 5; // bump with editor/editor.js BUILD so stale caches are easy to spot
+export const BUILD = 6; // bump with editor/editor.js BUILD so stale caches are easy to spot
 // What the playtest received, shown in a banner in the game.
-export const TEST_INFO = { found: false, painted: 0, sheets: 0, missingSheets: [] };
+export const TEST_INFO = { found: false, painted: 0, sheets: 0, missingSheets: [], db: false };
 
 function readEditorDb(keys) {
   return new Promise((resolve) => {
@@ -39,26 +39,43 @@ function loadSheet(s) {
         for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - kr) < 6 && Math.abs(p[i + 1] - kg) < 6 && Math.abs(p[i + 2] - kb) < 6) p[i + 3] = 0;
         c.putImageData(d, 0, 0);
       }
-      resolve({ canvas: cv, tile: s.tile, ox: s.ox, oy: s.oy, gap: s.gap });
+      resolve({ canvas: cv, tile: s.tile, ox: s.ox, oy: s.oy, gap: s.gap, name: s.name });
     };
     img.onerror = () => resolve(null);
     img.src = s.src;
   });
 }
 
-async function loadTestMap() {
-  const { testmap, project } = await readEditorDb(['testmap', 'project']);
+// Sheet id -> { canvas, tile, ox, oy, gap }, for every sheet the playtest uses.
+export const TEST_SHEETS = {};
+
+// Cut a rectangle out of a loaded sheet (used for creature and character sprites).
+export function sheetCrop(ref) {
+  const s = ref && TEST_SHEETS[ref.sheet];
+  if (!s) return null;
+  const cv = document.createElement('canvas'); cv.width = ref.w; cv.height = ref.h;
+  cv.getContext('2d').drawImage(s.canvas, ref.x, ref.y, ref.w, ref.h, 0, 0, ref.w, ref.h);
+  return cv;
+}
+
+let TEST_DB_VALUE = null;
+async function loadTest() {
+  const { testmap, testdb, project } = await readEditorDb(['testmap', 'testdb', 'project']);
+  TEST_DB_VALUE = testdb || null;
+  TEST_INFO.db = !!testdb;
   if (!testmap) return null;
   TEST_INFO.found = true; TEST_INFO.name = testmap.name;
-  if (testmap.art) {
-    const used = new Set();
-    for (const layer of Object.values(testmap.art.layers)) for (const v of layer) if (v) { used.add(v.split(':')[0]); TEST_INFO.painted++; }
-    const sheets = {};
-    for (const s of project?.sheets || []) if (used.has(s.id)) sheets[s.id] = await loadSheet(s);
-    for (const id of used) { if (sheets[id]) TEST_INFO.sheets++; else TEST_INFO.missingSheets.push(project?.sheets?.find((s) => s.id === id)?.name || id); }
-    testmap.art.sheets = sheets;
-  }
+  const used = new Set(), artSheets = new Set();
+  if (testmap.art) for (const layer of Object.values(testmap.art.layers)) for (const v of layer) if (v) { artSheets.add(v.split(':')[0]); TEST_INFO.painted++; }
+  for (const id of artSheets) used.add(id);
+  for (const a of [...(testmap.npcs || []), ...(testmap.trainers || [])]) if (a.sprite?.sheet) used.add(a.sprite.sheet);
+  for (const c of Object.values(testdb?.creatures || {})) { if (c.sprite?.ref?.sheet) used.add(c.sprite.ref.sheet); if (c.sprite?.backRef?.sheet) used.add(c.sprite.backRef.sheet); }
+  for (const s of project?.sheets || []) if (used.has(s.id)) { const l = await loadSheet(s); if (l) TEST_SHEETS[s.id] = l; }
+  for (const id of artSheets) { if (TEST_SHEETS[id]) TEST_INFO.sheets++; else TEST_INFO.missingSheets.push(project?.sheets?.find((s) => s.id === id)?.name || id); }
+  if (testmap.art) testmap.art.sheets = TEST_SHEETS;
   return testmap;
 }
 
-export const TEST_MAP = TEST_MODE ? await loadTestMap() : null;
+export const TEST_MAP = TEST_MODE ? await loadTest() : null;
+// The editor's Database, when playtesting. Data files fall back to their own values without it.
+export const TEST_DB = TEST_DB_VALUE;

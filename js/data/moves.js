@@ -2,7 +2,9 @@
 // Status moves use `effect`: { target: 'self'|'foe', stat, stages }.
 // priority > 0 goes first regardless of speed.
 
-export const MOVES = {
+import { TEST_DB } from '../world/testmap.js'; // the editor's Database, during playtests only
+
+export const MOVES = TEST_DB?.moves || {
   tackle:      { name: 'Tackle',       type: 'normal',   category: 'physical', power: 40, accuracy: 100, pp: 35 },
   scratch:     { name: 'Scratch',      type: 'normal',   category: 'physical', power: 40, accuracy: 100, pp: 35 },
   quickStrike: { name: 'Quick Strike', type: 'normal',   category: 'physical', power: 40, accuracy: 100, pp: 30, priority: 1 },

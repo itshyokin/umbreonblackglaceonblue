@@ -6,7 +6,7 @@
 // ─────────────────────────────────────────────────────────────
 import * as THREE from '../vendor/three.min.js';
 import { MAP, BLOCKED } from './map.js';
-import { trainerSheet, TRAINER_FRAME, DIRS, creatureSpriteSync } from '../sprites.js';
+import { trainerSheet, TRAINER_FRAME, DIRS, creatureSpriteSync, characterSheet } from '../sprites.js';
 
 const TILE_PX = 16;
 const STEP_TIME = 0.22; // seconds per tile
@@ -47,6 +47,8 @@ export class Overworld {
   // replaces the procedural ground, trees, grass blades and flowers on that tile;
   // collision still comes from the tile code.
   hasArt(x, y) { const a = this.map.art; if (!a) return false; const i = y * this.W + x; return !!(a.layers.ground[i] || a.layers.detail[i] || a.layers.overhead[i]); }
+  // 3D trees and tall grass stand on top of painted tiles unless the map turns that off.
+  hide3d(x, y) { return this.map.art?.hide3d && this.hasArt(x, y); }
   drawArt(c, x, y) {
     const a = this.map.art, i = y * this.W + x;
     for (const l of ['ground', 'detail', 'overhead']) {
@@ -109,7 +111,7 @@ export class Overworld {
 
   buildTrees() {
     const spots = [];
-    for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.tile(x, y) === 'T' && !this.hasArt(x, y)) spots.push([x, y]);
+    for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.tile(x, y) === 'T' && !this.hide3d(x, y)) spots.push([x, y]);
     // A ring of trees outside the map too.
     for (let x = -3; x < this.W + 3; x++) for (const y of [-1, -2, this.H, this.H + 1]) spots.push([x, y]);
     for (let y = 0; y < this.H; y++) for (const x of [-1, -2, -3, this.W, this.W + 1, this.W + 2]) spots.push([x, y]);
@@ -138,7 +140,7 @@ export class Overworld {
     const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide });
     const a = new THREE.PlaneGeometry(1, 0.55); a.translate(0, 0.27, 0);
     const spots = [];
-    for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.tile(x, y) === 'g' && !this.hasArt(x, y)) spots.push([x, y]);
+    for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.tile(x, y) === 'g' && !this.hide3d(x, y)) spots.push([x, y]);
     const mesh = new THREE.InstancedMesh(a, mat, spots.length * 2);
     const m = new THREE.Matrix4();
     spots.forEach(([x, y], i) => {
@@ -191,11 +193,12 @@ export class Overworld {
   }
 
   // ── Characters ──
-  makeCharacter(look, x, y, dir) {
-    const sheet = trainerSheet(look);
+  makeCharacter(look, x, y, dir, spriteRef) {
+    const { canvas: sheet, fw, fh } = characterSheet(look, spriteRef);
     const tex = nearest(new THREE.CanvasTexture(sheet));
     tex.repeat.set(1 / 3, 1 / 4);
-    const sprite = this.billboard(tex, 1, TRAINER_FRAME.h / TRAINER_FRAME.w);
+    // Keep width at one tile; taller frames (e.g. 16x32) stand taller.
+    const sprite = this.billboard(tex, 1, fh / fw);
     const shadow = this.blobShadow(0.32);
     this.scene.add(sprite, shadow);
     const ch = { sprite, shadow, tex, x, y, dir, fx: x, fy: y, moving: false, t: 0, frame: 0, walkPhase: 0, sheetImg: sheet };
@@ -233,8 +236,8 @@ export class Overworld {
   }
 
   buildActors() {
-    for (const n of this.map.npcs) this.actors.push({ ...n, kind: 'npc', ch: this.makeCharacter(n.look, n.x, n.y, n.dir) });
-    for (const tr of this.map.trainers) this.actors.push({ ...tr, kind: 'trainer', ch: this.makeCharacter(tr.look, tr.x, tr.y, tr.dir) });
+    for (const n of this.map.npcs) this.actors.push({ ...n, kind: 'npc', ch: this.makeCharacter(n.look, n.x, n.y, n.dir, n.sprite) });
+    for (const tr of this.map.trainers) this.actors.push({ ...tr, kind: 'trainer', ch: this.makeCharacter(tr.look, tr.x, tr.y, tr.dir, tr.sprite) });
     for (const a of this.actors) this.solid.add(this.key(a.x, a.y));
   }
 

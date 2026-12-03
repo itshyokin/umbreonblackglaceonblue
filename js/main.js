@@ -415,7 +415,7 @@ if (TEST_MODE) {
   b.style.cssText = 'position:fixed;left:8px;top:8px;z-index:50;max-width:min(420px,70vw);padding:6px 10px;border-radius:8px;font:600 12px/1.35 system-ui,sans-serif;color:#fff;background:#2b2350e6;pointer-events:auto';
   b.innerHTML = !i.found
     ? `⚠ Playtest (build ${BUILD}): no editor map found in this browser. Press ▶ Playtest in the editor, and refresh both tabs if you just updated.`
-    : `▶ Playtest (build ${BUILD}): <b>${esc(i.name || '')}</b> · ${i.painted} painted tile(s) from ${i.sheets} sheet(s)`
+    : `▶ Playtest (build ${BUILD}): <b>${esc(i.name || '')}</b> · ${i.painted} painted tile(s) from ${i.sheets} sheet(s)${i.db ? ' · Database from editor' : ''}`
       + (i.missingSheets.length ? `<br>⚠ Missing sheet images: ${esc(i.missingSheets.join(', '))}` : '')
       + (i.found && !i.painted ? '<br>No art painted on Ground/Detail/Overhead (Logic only).' : '');
   b.title = 'Tap to hide'; b.onclick = () => b.remove();

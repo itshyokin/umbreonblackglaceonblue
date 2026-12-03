@@ -4,6 +4,7 @@
 // When a creature has `sprite.png`, that image is used instead.
 // ─────────────────────────────────────────────────────────────
 import { CREATURES } from './data/creatures.js';
+import { sheetCrop } from './world/testmap.js';
 
 const cache = new Map();
 
@@ -72,7 +73,7 @@ function drawFace(c, s, [hx, hy, hr]) {
   ell(c, hx - dx - 4, ey + 3, 2, 1.2, 'rgba(255,120,140,0.9)'); ell(c, hx + dx + 2, ey + 3, 2, 1.2, 'rgba(255,120,140,0.9)');
 }
 
-function drawCreature(sp) {
+export function drawCreature(sp) {
   const S = 48;
   const cv = document.createElement('canvas'); cv.width = cv.height = S;
   const c = cv.getContext('2d');
@@ -96,8 +97,9 @@ export async function creatureSprite(speciesId, back = false) {
   const key = speciesId + (back ? ':b' : '');
   if (cache.has(key)) return cache.get(key);
   const sp = CREATURES[speciesId].sprite;
-  let out;
-  try {
+  // A frame cut from an editor sheet (playtests only), then a PNG, then the placeholder shape.
+  let out = sheetCrop(back && sp.backRef ? sp.backRef : sp.ref);
+  if (!out) try {
     if (back && sp.backPng) out = await loadImage(sp.backPng);
     else if (sp.png) out = await loadImage(sp.png);
   } catch { console.warn('Could not load sprite for', speciesId); }
@@ -107,7 +109,21 @@ export async function creatureSprite(speciesId, back = false) {
 }
 
 export function creatureSpriteSync(speciesId) {
-  return cache.get(speciesId) || drawCreature(CREATURES[speciesId].sprite);
+  const sp = CREATURES[speciesId].sprite;
+  return cache.get(speciesId) || sheetCrop(sp.ref) || drawCreature(sp.shape ? sp : { shape: 'round', body: '#cccccc', belly: '#eeeeee', ears: 'none', tail: 'none', accent: '#999999' });
+}
+
+// A character's walking sheet: 3 frames x 4 rows (down, left, right, up), the same
+// layout RPG Maker uses. From an editor sheet when `sprite` is set (playtests), else drawn from `look`.
+export function characterSheet(look, sprite) {
+  if (sprite) {
+    const fw = sprite.fw, fh = sprite.fh;
+    const cv = sprite.layout === 'single'
+      ? (() => { const one = sheetCrop({ sheet: sprite.sheet, x: sprite.x, y: sprite.y, w: fw, h: fh }); if (!one) return null; const c = document.createElement('canvas'); c.width = fw * 3; c.height = fh * 4; const g = c.getContext('2d'); for (let r = 0; r < 4; r++) for (let f = 0; f < 3; f++) g.drawImage(one, f * fw, r * fh); return c; })()
+      : sheetCrop({ sheet: sprite.sheet, x: sprite.x, y: sprite.y, w: fw * 3, h: fh * 4 });
+    if (cv) return { canvas: cv, fw, fh };
+  }
+  return { canvas: trainerSheet(look || PLAYER_LOOKS[0]), fw: TRAINER_FRAME.w, fh: TRAINER_FRAME.h };
 }
 
 // ── Trainers: 4 directions × 3 frames (stand, step A, step B), 16×20 each ──

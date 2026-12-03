@@ -1,7 +1,9 @@
 // Type chart. CHART[attacker][defender] = multiplier (missing = 1).
 // Add a new type by adding it to TYPES and filling in its row/column below.
 
-export const TYPES = {
+import { TEST_DB } from '../world/testmap.js'; // the editor's Database, during playtests only
+
+export const TYPES = TEST_DB?.types || {
   normal:   { name: 'Normal',   color: '#a8a77a' },
   fire:     { name: 'Fire',     color: '#ee8130' },
   water:    { name: 'Water',    color: '#6390f0' },
@@ -12,7 +14,7 @@ export const TYPES = {
   flying:   { name: 'Flying',   color: '#a98ff3' },
 };
 
-const CHART = {
+export const CHART = TEST_DB?.chart || {
   normal:   { rock: 0.5 },
   fire:     { fire: 0.5, water: 0.5, grass: 2, bug: 2, rock: 0.5 },
   water:    { fire: 2, water: 0.5, grass: 0.5, rock: 2 },

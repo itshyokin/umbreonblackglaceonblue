@@ -2,66 +2,81 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pocket Pals Map Editor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Pocket Pals Maker</title>
 <link rel="stylesheet" href="editor.css">
 </head>
 <body>
-<header class="bar">
-  <strong class="brand">Pocket Pals · Map Editor</strong>
-  <div class="group">
-    <button data-act="new-project" title="Start an empty project">New</button>
-    <button data-act="open" title="Open a project file">Open…</button>
-    <button data-act="save" title="Download the project as a file">Save…</button>
-    <button data-act="import-game" title="Add the game's current map (js/world/map.js) as a new map">Import game map</button>
+<header class="toolbar" id="toolbar">
+  <div class="tb-group">
+    <button data-act="new-project" title="New project"><i>📄</i><span>New</span></button>
+    <button data-act="open" title="Open project file"><i>📂</i><span>Open</span></button>
+    <button data-act="save" title="Save project file"><i>💾</i><span>Save</span></button>
   </div>
-  <div class="group">
-    <label class="inline">Map <select id="mapSelect"></select></label>
-    <button data-act="add-map" title="New map">＋</button>
-    <button data-act="dup-map" title="Duplicate this map">⧉</button>
-    <button data-act="del-map" title="Delete this map">🗑</button>
+  <div class="tb-group">
+    <button data-act="undo" title="Undo (Ctrl+Z)"><i>↶</i><span>Undo</span></button>
+    <button data-act="redo" title="Redo (Ctrl+Y)"><i>↷</i><span>Redo</span></button>
   </div>
-  <div class="group">
-    <button data-act="undo" title="Undo (Ctrl+Z)">↶</button>
-    <button data-act="redo" title="Redo (Ctrl+Y)">↷</button>
-    <button data-act="zoom-out" title="Zoom out (-)">−</button>
-    <span id="zoomLabel">2×</span>
-    <button data-act="zoom-in" title="Zoom in (+)">＋</button>
-    <label class="inline"><input type="checkbox" id="gridToggle" checked> Grid</label>
+  <div class="tb-group" id="modeGroup">
+    <button data-mode="map" title="Map mode: paint tiles (F5)"><i>🗺</i><span>Map</span></button>
+    <button data-mode="event" title="Event mode: people, signs, doors (F6)"><i>👤</i><span>Event</span></button>
   </div>
-  <div class="group right">
-    <button data-act="export" title="Download a map.js to replace js/world/map.js">Export map.js</button>
-    <button data-act="playtest" class="primary" title="Open this map in the game">▶ Playtest</button>
+  <div class="tb-group" id="drawGroup">
+    <button data-tool="brush" title="Pencil (B)"><i>✏️</i><span>Pencil</span></button>
+    <button data-tool="rect" title="Rectangle (R)"><i>▭</i><span>Rect</span></button>
+    <button data-tool="fill" title="Flood fill (F)"><i>🪣</i><span>Fill</span></button>
+    <button data-tool="erase" title="Eraser (E)"><i>🧽</i><span>Erase</span></button>
+    <button data-tool="pick" title="Eyedropper (I)"><i>💧</i><span>Pick</span></button>
+  </div>
+  <div class="tb-group" id="layerGroup">
+    <button data-layer="ground" title="Ground layer (1)"><i>①</i><span>Ground</span></button>
+    <button data-layer="detail" title="Detail layer (2)"><i>②</i><span>Detail</span></button>
+    <button data-layer="overhead" title="Overhead layer (3)"><i>③</i><span>Top</span></button>
+    <button data-layer="logic" title="Logic layer: what the game reads (4)"><i>Ⓡ</i><span>Logic</span></button>
+  </div>
+  <div class="tb-group" id="eventGroup" hidden>
+    <button data-act="ev-new" title="New event on the selected tile"><i>＋</i><span>New</span></button>
+    <button data-act="ev-edit" title="Edit the selected event (or double-tap it)"><i>✎</i><span>Edit</span></button>
+    <button data-act="ev-copy" title="Copy event"><i>⧉</i><span>Copy</span></button>
+    <button data-act="ev-paste" title="Paste event on the selected tile"><i>📋</i><span>Paste</span></button>
+    <button data-act="ev-delete" title="Delete event"><i>🗑</i><span>Delete</span></button>
+  </div>
+  <div class="tb-group">
+    <button data-act="zoom-out" title="Zoom out (-)"><i>➖</i><span>Zoom</span></button>
+    <button data-act="zoom-in" title="Zoom in (+)"><i>➕</i><span id="zoomLabel">2×</span></button>
+    <button data-act="grid" id="gridBtn" class="on" title="Grid (G)"><i>#</i><span>Grid</span></button>
+  </div>
+  <div class="tb-group right">
+    <button data-act="database" title="Database (F9)"><i>📚</i><span>Database</span></button>
+    <button data-act="export" title="Download game files"><i>⬇</i><span>Export</span></button>
+    <button data-act="playtest" class="primary" title="Playtest (Ctrl+R)"><i>▶</i><span>Playtest</span></button>
   </div>
 </header>
 
-<aside class="left">
-  <section>
-    <h3>Tools</h3>
-    <div class="tools" id="tools">
-      <button data-tool="brush" title="Brush (B)">✎<span>Brush</span></button>
-      <button data-tool="rect" title="Rectangle (R)">▭<span>Rect</span></button>
-      <button data-tool="fill" title="Fill (F)">◉<span>Fill</span></button>
-      <button data-tool="erase" title="Eraser (E)">⌫<span>Erase</span></button>
-      <button data-tool="pick" title="Eyedropper (I)">⦿<span>Pick</span></button>
-      <button data-tool="entity" title="Place / select things (V)">☺<span>Things</span></button>
-      <button data-tool="hand" title="Pan (H, or hold Space)">✋<span>Pan</span></button>
+<aside class="side">
+  <section class="palette-panel">
+    <div class="pal-head">
+      <span id="palTitle">Tiles</span>
+      <span class="pal-tools">
+        <button data-pz="fit" title="Fit width">Fit</button><button data-pz="0.5">½</button><button data-pz="1">1×</button><button data-pz="2">2×</button>
+        <button data-act="pal-pan" id="palPanBtn" title="Move the sheet with one finger">✋</button>
+      </span>
     </div>
+    <div class="pal-wrap" id="palWrap"></div>
+    <div class="logic-list" id="logicList" hidden></div>
+    <nav class="pal-tabs" id="palTabs"></nav>
   </section>
-  <section>
-    <h3>Layers</h3>
-    <div id="layers"></div>
-    <label class="inline small"><input type="checkbox" id="autoLogic" checked> Tagged tiles also set Logic</label>
-  </section>
-  <section id="logicPanel">
-    <h3>Logic tiles</h3>
-    <p class="hint">This layer is what the game reads today: collision, tall grass, water…</p>
-    <div id="logicPalette" class="logic-palette"></div>
-  </section>
-  <section id="entityPanel">
-    <h3>Place</h3>
-    <div id="entityTypes" class="entity-types"></div>
-    <p class="hint">Click an empty tile to place. Click a thing to select it, drag to move, Delete to remove.</p>
+  <section class="maps-panel">
+    <div class="maps-head"><span>Maps</span>
+      <span>
+        <button data-act="add-map" title="New map">＋</button>
+        <button data-act="map-props" title="Map properties">⚙</button>
+        <button data-act="dup-map" title="Copy map">⧉</button>
+        <button data-act="del-map" title="Delete map">🗑</button>
+        <button data-act="import-game" title="Import the game's current map">⤓</button>
+      </span>
+    </div>
+    <ul class="map-list" id="mapList"></ul>
   </section>
 </aside>
 
@@ -70,45 +85,10 @@
   <canvas id="mapCanvas"></canvas>
 </main>
 
-<aside class="right">
-  <nav class="tabs" id="tabs">
-    <button data-tab="sheets" class="on">Sheets</button>
-    <button data-tab="chars">Characters</button>
-    <button data-tab="props">Properties</button>
-  </nav>
-  <section class="tab" data-tab="sheets">
-    <div class="row">
-      <select id="sheetSelect"></select>
-      <label class="button">Add sheet…<input type="file" id="sheetFile" accept="image/*" multiple hidden></label>
-    </div>
-    <div id="sheetSettings"></div>
-    <div class="row small">
-      <span>Zoom</span>
-      <button data-pz="fit" title="Fit the whole width">Fit</button><button data-pz="0.5">½×</button><button data-pz="1">1×</button><button data-pz="2">2×</button><button data-pz="3">3×</button>
-    </div>
-    <div class="row small">
-      <button data-act="pal-mode" id="palModeBtn" title="Switch between picking tiles and moving around the sheet">✋ Move sheet</button>
-      <button data-act="pal-tall" id="palTallBtn" title="Make the palette taller">⤢ Taller</button>
-    </div>
-    <div class="palette-wrap" id="paletteWrap"><canvas id="paletteCanvas"></canvas></div>
-    <p class="hint" id="paletteHint">Drag to pick one tile or a block of tiles. To move around the sheet: scroll, drag with two fingers (pinch to zoom), or turn on ✋ Move sheet.</p>
-  </section>
-  <section class="tab" data-tab="chars" hidden>
-    <div class="row">
-      <select id="charSelect"></select>
-      <button data-act="add-char">＋ New</button>
-      <button data-act="del-char">🗑</button>
-    </div>
-    <div id="charForm"></div>
-  </section>
-  <section class="tab" data-tab="props" hidden>
-    <div id="propsForm"></div>
-  </section>
-</aside>
-
 <footer class="status"><span id="status">Ready</span><span id="coords"></span></footer>
 
 <input type="file" id="openFile" accept=".json,application/json" hidden>
+<input type="file" id="sheetFile" accept="image/*" multiple hidden>
 <script type="module" src="editor.js"></script>
 </body>
 </html>
